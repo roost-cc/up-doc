@@ -265,11 +265,30 @@ checkout of this repository. It needs nothing outside it.
 ## Tests
 
 ```bash
+npm ci
+npx playwright install chromium
 npm test
 ```
 
-Runs the unit tests (`node --test test/unit/*.test.js`), then the Playwright viewer tests
-(`test/e2e/`). Every spec runs twice: in the `docserver` project against `node docserver.js` on
+The tests need these public tools: `node` (the version in `.nvmrc`) and `npm`, with access to the
+npm registry, and Playwright's Chromium, which `npx playwright install chromium` fetches.
+
+`npm test` runs the two test tiers. Each is a `package.json` script that writes a JUnit report and
+an LCOV coverage report under `reports/`:
+
+- `npm run test:unit` runs the unit tests, `test/unit/*.test.js`, with `node --test` and coverage
+  on. It writes `reports/unit.xml` and `reports/unit.lcov`.
+- `npm run test:e2e` runs the Playwright viewer tests, `test/e2e/`. It writes `reports/e2e.xml`,
+  and `reports/e2e.lcov` with the browser coverage of the files in `web/`.
+
+`npm run check` checks the links in this repo's own docs.
+
+This repo's `.ci-cd.json` declares the same scripts as its stages: `check` is `lint`, `test:unit`
+is `unit` and `test:e2e` is `e2e`. The ci-cd tool's `bin/ci gate` can run them, but it is
+optional: the scripts need only the tools above. The pre-push hook runs
+`npm ci`, `npx playwright install chromium`, `npm test` and `npm run check`.
+
+The Playwright tests run every spec twice: in the `docserver` project against `node docserver.js` on
 each fixture root under `test/fixtures/`, and in the `static` project against a `build-static`
 tree of the same root behind `test/static-server.js`. That server has no route but `rewriteUri`
 and answers a missing object with 403, as S3 behind Origin Access Control does, so the viewer is
