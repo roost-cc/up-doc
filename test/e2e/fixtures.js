@@ -65,13 +65,14 @@ export const test = base.extend({
     // A test may end with a CDN request still in flight
     await context.unrouteAll({ behavior: 'ignoreErrors' });
   },
-  // Every test collects the browser coverage of its page. Only Chromium has `page.coverage`.
+  // Every test collects the browser coverage of its page. Every project runs Chromium
+  // (`playwright.config.js`), the one browser with `page.coverage`.
   coverage: [
-    async ({ page, browserName }, use) => {
-      const jsCoverage = browserName === 'chromium' ? page.coverage : null;
-      await jsCoverage?.startJSCoverage({ resetOnNavigation: false });
+    async ({ page }, use) => {
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
       await use();
-      const coverage = (await jsCoverage?.stopJSCoverage()) ?? [];
+      const coverage = await page.coverage.stopJSCoverage();
+      // monocart logs an error for an empty list: a test that opens no page has none.
       if (coverage.length) await mcr.add(coverage);
     },
     { auto: true },
