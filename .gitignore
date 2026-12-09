@@ -12,5 +12,7 @@ CLAUDE.md
 .mcp.json
 test-results/
 playwright-report/
+# The test tiers' JUnit and LCOV reports
+reports/
 # npm pack
 *.tgz

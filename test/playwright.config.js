@@ -16,7 +16,8 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: '../test-results',
   fullyParallel: true,
-  reporter: 'list',
+  reporter: [['list'], ['junit', { outputFile: '../reports/e2e.xml' }]],
+  globalSetup: './e2e/coverage.js',
   use: { ...devices['Desktop Chrome'] },
   projects: [
     { name: 'docserver', metadata: { portOffset: 0 } },
