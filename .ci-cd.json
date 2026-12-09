@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "project": { "name": "up-doc" },
+  "targets": { "local": {} },
+  "platforms": ["linux/amd64"],
+  "promotion": "pre-push-gate",
+  "quarantine": "ci/quarantine.json",
+  "stages": {
+    "setup": {
+      "required_tools": ["npm", "npx"],
+      "commands": ["npm ci", "npx playwright install chromium"],
+      "lockfiles": ["package-lock.json", "package.json"]
+    },
+    "lint": {
+      "required_tools": ["npm", "node"],
+      "commands": ["npm run check"]
+    },
+    "typecheck": { "skip": "no type checker: up-doc is plain JavaScript" },
+    "unit": {
+      "required_tools": ["npm", "node"],
+      "commands": ["npm run test:unit"],
+      "reports": { "junit": "reports/unit.xml", "coverage": "reports/unit.lcov" }
+    },
+    "integration": { "skip": "the browser tests run in e2e" },
+    "e2e": {
+      "required_tools": ["npm", "node"],
+      "commands": ["npm run test:e2e"],
+      "reports": { "junit": "reports/e2e.xml", "coverage": "reports/e2e.lcov" }
+    },
+    "coverage": { "changed_lines": 70, "floor": 0, "exclude": ["node_modules/**"] },
+    "vulns": { "fail_on": "high" }
+  }
+}
