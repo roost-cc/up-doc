@@ -3,10 +3,31 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base } from '@playwright/test';
+import MCR from 'monocart-coverage-reports';
 
 export { expect } from '@playwright/test';
 
-const CDN_CACHE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../test-results/cdn-cache');
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const CDN_CACHE = path.join(REPO_ROOT, 'test-results/cdn-cache');
+
+/**
+ * The browser coverage of the viewer, as `reports/e2e.lcov`. Both hosts serve the repo's `web/`
+ * at `/_/` on localhost, so a script there is the file of that name in `web/`, whatever the port.
+ * The page itself, the CDN scripts and the fixtures' content are left out. `clean: false` keeps
+ * the unit tier's reports, which share the directory.
+ */
+export const mcr = MCR({
+  outputDir: path.join(REPO_ROOT, 'reports'),
+  clean: false,
+  reports: [['lcovonly', { file: 'e2e.lcov' }], 'console-summary'],
+  entryFilter: (entry) => {
+    const { hostname, pathname } = new URL(entry.url);
+    return hostname === 'localhost' && pathname.startsWith('/_/') && pathname.endsWith('.js');
+  },
+  // monocart hands over the URL without its protocol, with the port's `:` as `-`:
+  // `localhost-4181/_/index.js`. Called again on the path it returned, which then stays.
+  sourcePath: (filePath) => filePath.replace(/^localhost-\d+\/_\//, 'web/'),
+});
 
 /**
  * Answer a CDN request from disk, fetching each URL once per run. Every test is a fresh browser
@@ -44,6 +65,18 @@ export const test = base.extend({
     // A test may end with a CDN request still in flight
     await context.unrouteAll({ behavior: 'ignoreErrors' });
   },
+  // Every test collects the browser coverage of its page. Every project runs Chromium
+  // (`playwright.config.js`), the one browser with `page.coverage`.
+  coverage: [
+    async ({ page }, use) => {
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
+      await use();
+      const coverage = await page.coverage.stopJSCoverage();
+      // monocart logs an error for an empty list: a test that opens no page has none.
+      if (coverage.length) await mcr.add(coverage);
+    },
+    { auto: true },
+  ],
 });
 
 /** The fixture roots under `test/fixtures/` and the port each one's `docserver.js` listens on. */
